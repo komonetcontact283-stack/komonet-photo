@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0e0e0e">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>KOMONET PHOTO 管理</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e0e0e;color:#f2f2f2;font-family:-apple-system,"Hiragino Sans",sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 18px 48px}h1{font-size:24px;letter-spacing:.08em;margin:0 0 24px}
+.card{background:#191919;border:1px solid #2c2c2c;border-radius:16px;padding:20px;margin:16px 0}
+label{display:block;font-size:13px;color:#bbb;margin:14px 0 6px}input,textarea,select{width:100%;padding:12px;border-radius:10px;border:1px solid #3a3a3a;background:#101010;color:#fff;font-size:16px}textarea{min-height:130px;font-size:13px;line-height:1.5}
+button{border:0;border-radius:999px;padding:12px 20px;background:#f2f2f2;color:#111;font-weight:700;font-size:15px;cursor:pointer;margin-top:18px}
+button.secondary{background:#2a2a2a;color:#eee}button:disabled{opacity:.5}.hidden{display:none!important}
+#status{white-space:pre-wrap;color:#cfcfcf;line-height:1.7;margin-top:14px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.item{background:#111;border:1px solid #2c2c2c;border-radius:12px;overflow:hidden}.item img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.item div{padding:10px}.item p{margin:0 0 8px;font-size:13px;color:#ddd;word-break:break-word}.item button{margin:0;padding:8px 14px;font-size:13px}
+a{color:#fff}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.stat-nums{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 14px}.stat-nums div{text-align:center}.stat-nums b{display:block;font-size:22px}.stat-nums span{font-size:11px;color:#999}
+.bar-row{display:flex;align-items:center;gap:8px;font-size:12px;color:#bbb;margin:4px 0}.bar-row .d{width:44px;flex:none}.bar{height:10px;background:#4f8ff7;border-radius:5px;min-width:2px}.bar-row .n{width:34px;text-align:right;color:#eee}
+.kv-row{display:flex;justify-content:space-between;font-size:13px;color:#ccc;padding:3px 0;border-bottom:1px solid #222}.kv-row:last-child{border-bottom:0}
+.stats-h{font-size:13px;color:#999;margin:16px 0 6px}
+.inq{border:1px solid #2c2c2c;border-radius:12px;padding:14px;margin:10px 0;background:#111}
+.inq .meta{font-size:12px;color:#999;margin-bottom:6px;line-height:1.7}
+.inq .who{font-size:15px;font-weight:700}
+.inq .msg{white-space:pre-wrap;font-size:14px;line-height:1.7;color:#eee;margin:8px 0;word-break:break-word}
+.inq button{margin:0;padding:8px 14px;font-size:13px}
+.item .btns{display:flex;gap:6px;flex-wrap:wrap}.item .btns button{flex:1}
+.rank-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #222}
+.fav-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #222}.fav-row img{width:52px;height:52px;object-fit:cover;border-radius:8px}.fav-row .pos{color:#999;font-size:13px;width:22px;text-align:right}.fav-row .lbl{flex:1;font-size:13px;color:#ccc}.fav-row .mv{display:flex;gap:6px}.fav-row .mv button{margin:0;padding:8px 12px;font-size:14px}.fav-row .mv button:disabled{opacity:.3}.rank-row img{width:44px;height:44px;object-fit:cover;border-radius:8px}.rank-row .lbl{flex:1;font-size:13px;color:#ccc}.rank-row .cnt{font-weight:700}
+button.fav-on{background:#e7cb85;color:#111}
+</style>
+</head>
+<body>
+<main>
+<h1>KOMONET PHOTO 管理</h1>
+
+<section id="setup" class="card hidden">
+<h2>初回設定</h2>
+<p>初回設定コードを入力して、ログイン用の数字4桁コードを決めてください。</p>
+<label for="setupCode">初回設定コード</label>
+<input id="setupCode" autocomplete="one-time-code">
+<label for="setupPassword">ログインコード（数字4桁）</label>
+<input id="setupPassword" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password">
+<button id="setupButton">設定する</button>
+</section>
+
+<section id="login" class="card hidden">
+<h2>ログイン</h2>
+<label for="password">ログインコード（数字4桁）</label>
+<input id="password" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password">
+<button id="loginButton">ログイン</button>
+</section>
+
+<section id="panel" class="hidden">
+<div class="card">
+<div class="row"><h2>写真を追加</h2><button id="logoutButton" class="secondary">ログアウト</button></div>
+<label for="files">写真（複数選択可）</label>
+<input id="files" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple>
+<label for="category">カテゴリ</label>
+<input id="category" placeholder="風景、バイク、星空など">
+<label for="title">タイトル（1枚のときだけ）</label>
+<input id="title" placeholder="任意">
+<button id="uploadButton">追加する</button>
+<p style="color:#999;font-size:13px;line-height:1.7">アップロード前に自動で縮小し、位置情報は削除します（焦点距離などの撮影設定だけ保存されます）。</p>
+</div>
+<div class="card">
+<h2>バナー広告</h2>
+<p style="color:#bbb;line-height:1.7">A8.netなどで取得したバナー広告コードを貼り付けてください。サイト下部に「PR」と表示して掲載します。</p>
+<label for="adCode">広告コード</label>
+<textarea id="adCode" placeholder="<a href=&quot;https://...&quot;><img src=&quot;https://...&quot;></a>"></textarea>
+<div class="row">
+<button id="saveAdButton">広告を保存</button>
+<button id="deleteAdButton" class="secondary">広告を削除</button>
+</div>
+<div id="adPreview" style="margin-top:16px"></div>
+</div>
+<div class="card">
+<h2>登録済み</h2>
+<div class="row" style="margin-bottom:6px">
+<input id="photoSearch" type="search" placeholder="タイトルで検索" style="flex:1;min-width:150px">
+<select id="photoCatFilter" style="width:auto;min-width:130px"></select>
+</div>
+<p id="photoCount" style="color:#999;font-size:13px;margin:6px 0 12px"></p>
+<div id="photos" class="grid"></div>
+<p style="color:#999;font-size:12px;line-height:1.7">★ お気に入りは、サイトを開いたときに最初に表示されます。</p>
+</div>
+<div class="card">
+<h2>お気に入りの表示順</h2>
+<div id="favSort"></div>
+<p style="color:#999;font-size:12px;line-height:1.7">↑↓で並び替えると、サイトのお気に入り表示にそのまま反映されます。</p>
+</div>
+<div class="card">
+<h2>お問い合わせ</h2>
+<div id="inquiries"><p style="color:#999;font-size:13px">読み込み中…</p></div>
+</div>
+<div class="card">
+<h2>アクセス</h2>
+<div id="stats"><p style="color:#999;font-size:13px">読み込み中…</p></div>
+<p style="color:#999;font-size:12px;line-height:1.7">トップページが開かれた回数です。国・端末・どこから来たかだけを記録していて、個人を特定する情報は残していません。</p>
+</div>
+</section>
+
+<div class="card">
+<h2>ホーム画面に追加</h2>
+<p style="color:#bbb;line-height:1.7">追加すると、次からアイコンを押すだけで写真追加画面が開きます。</p>
+<button id="installButton" class="secondary hidden">ホーム画面に追加</button>
+<p id="installHelp" style="color:#999;font-size:13px;line-height:1.7">ボタンが出ない場合は、ブラウザのメニューから「ホーム画面に追加」または「アプリをインストール」を選んでください。</p>
+</div>
+<div id="status"></div>
+<p><a href="/">サイトを見る</a></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const status=t=>{$('status').textContent=t||''};
+async function api(path,options={}){
+  const r=await fetch(path,{credentials:'same-origin',...options});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(d.error||'エラーが発生しました');
+  return d;
+}
+function show(id){
+  for(const x of ['setup','login','panel']) $(x).classList.toggle('hidden',x!==id);
+}
+async function refresh(){
+  const me=await api('/api/admin/me');
+  if(!me.configured){show('setup');return;}
+  if(!me.authenticated){show('login');return;}
+  show('panel');api('/api/admin/owner').catch(()=>{});await loadFavorites();await Promise.all([loadPhotos(),loadAd(),loadInquiries()]);await loadStats();
+}
+let allPhotos=[],favIds=[];
+async function loadFavorites(){
+  try{const d=await api('/api/admin/favorites');favIds=Array.isArray(d.ids)?d.ids:[];}
+  catch(e){favIds=[];}
+}
+async function saveFavorites(){
+  const d=await api('/api/admin/favorites',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:favIds})});
+  favIds=d.ids||favIds;
+}
+async function loadPhotos(){
+  const d=await api('/api/photos');
+  allPhotos=d.photos||[];
+  const sel=$('photoCatFilter');
+  const cats=['すべて',...new Set(allPhotos.map(p=>p.category).filter(Boolean))];
+  const keep=sel.value;
+  sel.innerHTML='';
+  for(const c of cats){const o=document.createElement('option');o.value=c;o.textContent=c;sel.append(o);}
+  if(cats.includes(keep)) sel.value=keep;
+  renderAdminPhotos();
+  renderFavSort();
+}
+function renderAdminPhotos(){
+  const cat=$('photoCatFilter').value||'すべて';
+  const q=($('photoSearch').value||'').trim();
+  const list=allPhotos.filter(p=>(cat==='すべて'||p.category===cat)&&(!q||(p.title||'').includes(q)));
+  $('photoCount').textContent=`全${allPhotos.length}枚中 ${list.length}枚を表示（お気に入り ${favIds.length}枚）`;
+  const box=$('photos');box.innerHTML='';
+  if(!list.length){box.textContent='該当する写真がありません。';return;}
+  for(const p of list){
+    const item=document.createElement('div');item.className='item';
+    const img=document.createElement('img');img.src=p.file;img.alt='';img.loading='lazy';
+    const body=document.createElement('div');
+    const text=document.createElement('p');text.textContent=[p.title,p.category].filter(Boolean).join(' / ')||'無題';
+    const btns=document.createElement('div');btns.className='btns';
+    const fav=document.createElement('button');
+    const isFav=favIds.includes(p.id);
+    fav.textContent=isFav?'★ お気に入り':'☆ お気に入り';
+    if(isFav) fav.className='fav-on';
+    fav.onclick=async()=>{
+      fav.disabled=true;
+      try{
+        if(favIds.includes(p.id)) favIds=favIds.filter(x=>x!==p.id); else favIds=[...favIds,p.id];
+        await saveFavorites();renderAdminPhotos();renderFavSort();
+      }catch(e){status(e.message);fav.disabled=false;}
+    };
+    const del=document.createElement('button');del.textContent='削除';del.className='secondary';
+    del.onclick=async()=>{if(!confirm('この写真を削除しますか？'))return;await api('/api/admin/photos/'+encodeURIComponent(p.id),{method:'DELETE'});if(favIds.includes(p.id)){favIds=favIds.filter(x=>x!==p.id);await saveFavorites().catch(()=>{});}await loadPhotos();};
+    btns.append(fav,del);body.append(text,btns);item.append(img,body);box.append(item);
+  }
+}
+function renderFavSort(){
+  const box=$('favSort');box.innerHTML='';
+  if(!favIds.length){const p=document.createElement('p');p.style.cssText='color:#999;font-size:13px';p.textContent='お気に入りはまだありません。上の写真一覧で ☆ を押すと追加されます。';box.append(p);return;}
+  favIds.forEach((id,i)=>{
+    const p=allPhotos.find(x=>x.id===id);
+    const row=document.createElement('div');row.className='fav-row';
+    const pos=document.createElement('span');pos.className='pos';pos.textContent=(i+1);
+    const img=document.createElement('img');img.src='/photos/'+id;img.alt='';img.loading='lazy';
+    const lbl=document.createElement('span');lbl.className='lbl';
+    lbl.textContent=p?([p.title,p.category].filter(Boolean).join(' / ')||'無題'):id.slice(0,8);
+    const mv=document.createElement('div');mv.className='mv';
+    const up=document.createElement('button');up.textContent='↑';up.className='secondary';up.disabled=i===0;
+    const dn=document.createElement('button');dn.textContent='↓';dn.className='secondary';dn.disabled=i===favIds.length-1;
+    up.onclick=async()=>{const t=favIds[i-1];favIds[i-1]=favIds[i];favIds[i]=t;try{await saveFavorites();}catch(e){status(e.message);}renderAdminPhotos();renderFavSort();};
+    dn.onclick=async()=>{const t=favIds[i+1];favIds[i+1]=favIds[i];favIds[i]=t;try{await saveFavorites();}catch(e){status(e.message);}renderAdminPhotos();renderFavSort();};
+    mv.append(up,dn);row.append(pos,img,lbl,mv);box.append(row);
+  });
+}
+$('photoSearch').addEventListener('input',renderAdminPhotos);
+$('photoCatFilter').addEventListener('change',renderAdminPhotos);
+async function loadInquiries(){
+  const box=$('inquiries');
+  try{
+    const d=await api('/api/admin/inquiries');
+    const items=d.inquiries||[];
+    box.innerHTML='';
+    if(!items.length){const p=document.createElement('p');p.style.cssText='color:#999;font-size:13px';p.textContent='まだお問い合わせはありません。';box.append(p);return;}
+    for(const it of items){
+      const div=document.createElement('div');div.className='inq';
+      const meta=document.createElement('div');meta.className='meta';
+      const when=it.createdAt?new Date(it.createdAt).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}):'';
+      meta.textContent=[when,it.genre,it.area,it.date?('希望：'+it.date):''].filter(Boolean).join(' / ');
+      const who=document.createElement('div');who.className='who';who.textContent=it.name||'';
+      const mail=document.createElement('div');
+      const a=document.createElement('a');a.href='mailto:'+(it.email||'');a.textContent=it.email||'';
+      mail.append(a);
+      const msg=document.createElement('p');msg.className='msg';msg.textContent=it.message||'';
+      const del=document.createElement('button');del.textContent='削除';del.className='secondary';
+      del.onclick=async()=>{if(!confirm('このお問い合わせを削除しますか？'))return;await api('/api/admin/inquiries/'+encodeURIComponent(it.key),{method:'DELETE'});await loadInquiries();};
+      div.append(meta,who,mail,msg,del);box.append(div);
+    }
+  }catch(e){box.textContent='お問い合わせを読み込めませんでした。';}
+}
+const COUNTRY_NAMES={JP:'日本',US:'アメリカ',KR:'韓国',CN:'中国',TW:'台湾',HK:'香港',GB:'イギリス',FR:'フランス',DE:'ドイツ',AU:'オーストラリア',CA:'カナダ',SG:'シンガポール',TH:'タイ',VN:'ベトナム',ID:'インドネシア',IN:'インド',BR:'ブラジル'};
+function topEntries(obj,limit){
+  return Object.entries(obj||{}).sort((a,b)=>b[1]-a[1]).slice(0,limit);
+}
+async function loadStats(){
+  const box=$('stats');
+  try{
+    const d=await api('/api/admin/stats?days=30');
+    const days=d.days||[];
+    const sum=(list)=>list.reduce((a,x)=>a+(x.total||0),0);
+    const today=days[0]?.total||0, yesterday=days[1]?.total||0;
+    const week=sum(days.slice(0,7)), month=sum(days);
+    const agg=(field)=>{
+      const m={};
+      for(const day of days) for(const [k,v] of Object.entries(day[field]||{})) m[k]=(m[k]||0)+v;
+      return m;
+    };
+    box.innerHTML='';
+    const nums=document.createElement('div');nums.className='stat-nums';
+    for(const [v,l] of [[today,'今日'],[yesterday,'昨日'],[week,'直近7日'],[month,'直近30日']]){
+      const cell=document.createElement('div');
+      const b=document.createElement('b');b.textContent=v;
+      const s=document.createElement('span');s.textContent=l;
+      cell.append(b,s);nums.append(cell);
+    }
+    box.append(nums);
+    const recent=[...days].slice(0,14).reverse();
+    const max=Math.max(1,...recent.map(x=>x.total));
+    for(const day of recent){
+      const row=document.createElement('div');row.className='bar-row';
+      const dt=document.createElement('span');dt.className='d';
+      const [,m,dd]=day.date.split('-');dt.textContent=`${Number(m)}/${Number(dd)}`;
+      const bar=document.createElement('div');bar.className='bar';bar.style.width=Math.round(day.total/max*55)+'%';
+      const n=document.createElement('span');n.className='n';n.textContent=day.total;
+      row.append(dt,bar,n);box.append(row);
+    }
+    const sections=[
+      ['リンク別（直近30日）',topEntries(agg('links'),10)],
+      ['カテゴリ別（直近30日）',topEntries(agg('cats'),8)],
+      ['どこから（直近30日）',topEntries(agg('referrers'),5)],
+      ['国（直近30日）',topEntries(agg('countries'),5).map(([k,v])=>[COUNTRY_NAMES[k]||k,v])],
+      ['端末（直近30日）',topEntries(agg('devices'),5)],
+    ];
+    for(const [title,entries] of sections){
+      if(!entries.length) continue;
+      const h=document.createElement('div');h.className='stats-h';h.textContent=title;box.append(h);
+      for(const [k,v] of entries){
+        const row=document.createElement('div');row.className='kv-row';
+        const a=document.createElement('span');a.textContent=k;
+        const b=document.createElement('span');b.textContent=v;
+        row.append(a,b);box.append(row);
+      }
+    }
+    const topPhotos=topEntries(agg('photos'),10);
+    if(topPhotos.length){
+      const h=document.createElement('div');h.className='stats-h';h.textContent='よく見られた写真（直近30日）';box.append(h);
+      for(const [id,v] of topPhotos){
+        const p=allPhotos.find(x=>x.id===id);
+        const row=document.createElement('div');row.className='rank-row';
+        const img=document.createElement('img');img.src='/photos/'+id;img.alt='';img.loading='lazy';
+        const lbl=document.createElement('span');lbl.className='lbl';
+        lbl.textContent=p?([p.title,p.category].filter(Boolean).join(' / ')||'無題'):id.slice(0,8);
+        const cnt=document.createElement('span');cnt.className='cnt';cnt.textContent=v+'回';
+        row.append(img,lbl,cnt);box.append(row);
+      }
+    }
+    if(!month){const p=document.createElement('p');p.style.cssText='color:#999;font-size:13px';p.textContent='まだアクセスが記録されていません。これからカウントします。';box.append(p);}
+  }catch(e){box.textContent='アクセス情報を読み込めませんでした。';}
+}
+async function loadAd(){
+  const d=await api('/api/ad');
+  const box=$('adPreview');box.innerHTML='';
+  if(!d.ad){box.textContent='広告はまだ設定されていません。';return;}
+  const label=document.createElement('div');label.textContent='PR';label.style.cssText='font-size:11px;color:#999;margin-bottom:6px';
+  const link=document.createElement('a');link.href=d.ad.href;link.target='_blank';link.rel='sponsored noopener';
+  const img=document.createElement('img');img.src=d.ad.image;img.alt=d.ad.alt||'';img.style.cssText='max-width:100%;height:auto;display:block';
+  link.append(img);box.append(label,link);
+}
+$('saveAdButton').onclick=async()=>{
+  try{
+    status('広告を保存中…');
+    await api('/api/admin/ad',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:$('adCode').value})});
+    $('adCode').value='';status('広告を保存しました。');await loadAd();
+  }catch(e){status(e.message);}
+};
+$('deleteAdButton').onclick=async()=>{
+  if(!confirm('バナー広告を削除しますか？'))return;
+  await api('/api/admin/ad',{method:'DELETE'});status('広告を削除しました。');await loadAd();
+};
+$('setupButton').onclick=async()=>{
+  try{status('設定中…');await api('/api/admin/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:$('setupCode').value.trim(),password:$('setupPassword').value})});status('設定できました。');await refresh();}
+  catch(e){status(e.message);}
+};
+$('loginButton').onclick=async()=>{
+  try{status('ログイン中…');await api('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('password').value})});status('');await refresh();}
+  catch(e){status(e.message);}
+};
+$('password').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginButton').click();});
+$('logoutButton').onclick=async()=>{await api('/api/admin/logout',{method:'POST'});await refresh();};
+
+async function extractShot(file){
+  if(!/jpe?g/i.test(file.type||'') && !/\.jpe?g$/i.test(file.name||'')) return null;
+  const buf=await file.arrayBuffer();
+  const v=new DataView(buf);
+  if(v.byteLength<4||v.getUint16(0)!==0xFFD8) return null;
+  let off=2;
+  while(off+4<=v.byteLength){
+    const marker=v.getUint16(off);
+    if((marker&0xFF00)!==0xFF00) break;
+    const len=v.getUint16(off+2);
+    if(marker===0xFFE1&&v.getUint32(off+4)===0x45786966) return parseTiff(v,off+10);
+    if(marker===0xFFDA) break;
+    off+=2+len;
+  }
+  return null;
+}
+function parseTiff(v,base){
+  try{
+    const le=v.getUint16(base)===0x4949;
+    const u16=o=>v.getUint16(o,le), u32=o=>v.getUint32(o,le);
+    if(u16(base+2)!==42) return null;
+    const typeSize={1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8};
+    function readIfd(off){
+      const out={}; const n=u16(off);
+      for(let i=0;i<n;i++){
+        const e=off+2+i*12, tag=u16(e), type=u16(e+2), count=u32(e+4);
+        const size=(typeSize[type]||1)*count;
+        const valOff=size<=4?e+8:base+u32(e+8);
+        out[tag]={type,count,valOff};
+      }
+      return out;
+    }
+    function str(ent){ if(!ent) return ''; let s=''; for(let i=0;i<ent.count;i++){ const c=v.getUint8(ent.valOff+i); if(!c) break; s+=String.fromCharCode(c);} return s.trim(); }
+    function num(ent){ if(!ent) return null; if(ent.type===3) return u16(ent.valOff); if(ent.type===4) return u32(ent.valOff); if(ent.type===9) return v.getInt32(ent.valOff,le); return null; }
+    function rat(ent){ if(!ent) return null; const n=u32(ent.valOff), d=u32(ent.valOff+4); return d?n/d:null; }
+    const ifd0=readIfd(base+u32(base+4));
+    const shot={};
+    const model=str(ifd0[0x0110]), make=str(ifd0[0x010F]);
+    if(model) shot.camera=model==='ILCE-7M5'?'SONY α7V':(make&&!model.includes(make)?make+' '+model:model);
+    const ptr=num(ifd0[0x8769]);
+    if(ptr){
+      const ex=readIfd(base+ptr);
+      const lens=str(ex[0xA434]); if(lens) shot.lens=lens;
+      const f=rat(ex[0x920A]); if(f) shot.focal=(Math.round(f*10)/10).toString().replace(/\.0$/,'')+'mm';
+      const fn=rat(ex[0x829D]); if(fn) shot.aperture='f/'+(Math.round(fn*10)/10);
+      const et=rat(ex[0x829A]); if(et) shot.shutter=et>=1?(Math.round(et*10)/10)+'s':'1/'+Math.round(1/et)+'s';
+      const iso=num(ex[0x8827]); if(iso) shot.iso='ISO '+iso;
+    }
+    return Object.keys(shot).length?shot:null;
+  }catch(e){ return null; }
+}
+async function compress(file){
+  if(!window.createImageBitmap) return file;
+  const bitmap=await createImageBitmap(file);
+  const max=2400,scale=Math.min(1,max/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
+  canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+  bitmap.close();
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',0.88));
+  if(!blob) return file;
+  return new File([blob],file.name.replace(/\.[^.]+$/,'')+'.webp',{type:'image/webp'});
+}
+$('uploadButton').onclick=async()=>{
+  const files=[...$('files').files];
+  if(!files.length){status('写真を選んでください。');return;}
+  $('uploadButton').disabled=true;
+  try{
+    for(let i=0;i<files.length;i++){
+      status(`追加中… ${i+1}/${files.length}`);
+      const shot=await extractShot(files[i]).catch(()=>null);
+      const compressed=await compress(files[i]);
+      const form=new FormData();
+      form.append('file',compressed);
+      if(shot) form.append('shot',JSON.stringify(shot));
+      form.append('category',$('category').value.trim());
+      form.append('title',files.length===1?$('title').value.trim():'');
+      await api('/api/admin/photos',{method:'POST',body:form});
+    }
+    $('files').value='';$('title').value='';
+    status(`${files.length}枚追加しました。`);
+    await loadPhotos();
+  }catch(e){status(e.message);}
+  finally{$('uploadButton').disabled=false;}
+};
+let installPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();installPrompt=e;$('installButton').classList.remove('hidden');$('installHelp').classList.add('hidden');
+});
+$('installButton').onclick=async()=>{
+  if(!installPrompt)return;
+  await installPrompt.prompt();
+  installPrompt=null;$('installButton').classList.add('hidden');
+};
+refresh().catch(e=>status(e.message));
+</script>
+</body>
+</html>

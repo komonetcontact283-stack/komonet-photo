@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOMONET PHOTO</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #0e0e0e; color: #f2f2f2; font-family: -apple-system, "Hiragino Sans", sans-serif; }
+  header { padding: 28px 20px 10px; text-align: center; position: relative; }
+  header h1 { font-size: clamp(20px, 6.2vw, 26px); letter-spacing: .1em; font-weight: 600; min-height: 1.25em; white-space: nowrap; }
+  header h1.typing::after { content: ''; display: inline-block; width: 2px; height: .92em; background: #f2f2f2; margin-left: 7px; vertical-align: -.1em; animation: caretBlink .8s steps(1) infinite; }
+  @keyframes caretBlink { 50% { opacity: 0; } }
+  header p { color: #aaa; font-size: 13px; margin-top: 6px; animation: fadeDown .8s ease .15s both; }
+  /* ---- stats (count-up) ---- */
+  #stats { display: flex; gap: 34px; justify-content: center; margin-top: 16px; animation: fadeDown .8s ease .3s both; }
+  #stats .stat { text-align: center; }
+  #stats .stat-num { display: block; font-size: 23px; font-weight: 600; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+  #stats .stat-label { display: block; font-size: 10px; letter-spacing: .28em; text-indent: .28em; color: #888; margin-top: 3px; }
+  /* ---- marquee ---- */
+  #marquee { overflow: hidden; border-top: 1px solid #232323; border-bottom: 1px solid #232323; padding: 9px 0; margin-top: 18px; }
+  #marquee .track { display: flex; width: max-content; animation: marqueeScroll 38s linear infinite; }
+  #marquee:hover .track { animation-play-state: paused; }
+  #marquee .seg { white-space: nowrap; font-size: 11px; letter-spacing: .3em; color: #777; }
+  #marquee .mq-link { cursor: pointer; padding: 6px 2px; }
+  #marquee .mq-link:hover { color: #e8e8e8; }
+  #marquee:active .track { animation-play-state: paused; }
+  @keyframes marqueeScroll { to { transform: translateX(-50%); } }
+  /* ---- menu button + drawer ---- */
+  #menu-btn { position: absolute; top: 24px; left: 18px; width: 42px; height: 42px; border-radius: 50%; border: 1px solid #333; background: #1a1a1a; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; z-index: 30; }
+  #menu-btn span { display: block; width: 18px; height: 2px; background: #eee; border-radius: 1px; }
+  #menu-btn:hover { border-color: #555; }
+  .magnet { transition: transform .18s ease-out; will-change: transform; }
+  #scrim { position: fixed; inset: 0; background: rgba(0,0,0,.55); opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility .45s; z-index: 40; }
+  #scrim.open { opacity: 1; visibility: visible; }
+  #drawer { position: fixed; top: 0; left: 0; bottom: 0; width: min(300px, 84vw); background: #141414; z-index: 45; transform: translateX(-103%); opacity: 0; transition: transform .5s cubic-bezier(.25,.8,.3,1), opacity .5s ease; padding: 24px 22px; display: flex; flex-direction: column; box-shadow: 2px 0 24px rgba(0,0,0,.45); overflow-y: auto; }
+  #drawer.open { transform: none; opacity: 1; }
+  #drawer .d-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  #drawer h2 { font-size: 15px; letter-spacing: .18em; font-weight: 600; }
+  #drawer-close { background: none; border: none; color: #ccc; font-size: 26px; line-height: 1; cursor: pointer; padding: 4px 6px; }
+  #drawer .d-label { font-size: 10px; letter-spacing: .28em; color: #777; margin: 14px 0 4px; }
+  #drawer .d-cat { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; border-bottom: 1px solid #262626; color: #e8e8e8; font-size: 15px; padding: 13px 4px; cursor: pointer; text-align: left; font-family: inherit; }
+  #drawer .d-cat .cnt { color: #888; font-size: 12px; font-variant-numeric: tabular-nums; }
+  #drawer .d-cat.active { font-weight: 700; color: #fff; }
+  #drawer .d-cat.active .cnt { color: #bbb; }
+  #drawer-contact { width: 100%; margin-top: 6px; background: #f2f2f2; color: #111; border: 0; border-radius: 999px; padding: 13px 16px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; letter-spacing: .04em; }
+  #drawer-contact:hover { background: #fff; }
+  #contact { position: fixed; inset: 0; background: rgba(0,0,0,.82); z-index: 55; display: none; overflow: hidden; padding: 0; }
+  #contact.open { display: block; animation: fadeIn .25s ease; }
+  #contact .c-box { position: absolute; top: 0; left: 0; bottom: 0; width: min(400px, 94vw); background: #141414; border-right: 1px solid #2c2c2c; padding: 28px 22px 30px; overflow-y: auto; box-shadow: 2px 0 24px rgba(0,0,0,.45); animation: cIn .5s cubic-bezier(.25,.8,.3,1); }
+  #contact h2 { font-size: 19px; letter-spacing: .06em; margin-bottom: 10px; padding-right: 36px; }
+  #contact .c-lead { color: #aaa; font-size: 13px; line-height: 1.8; }
+  #c-close { position: absolute; top: 12px; right: 14px; font-size: 28px; color: #fff; background: none; border: none; cursor: pointer; line-height: 1; }
+  #contact label { display: block; font-size: 13px; color: #bbb; margin: 16px 0 6px; }
+  #contact .req { color: #e7cb85; font-size: 11px; margin-left: 6px; }
+  #contact input, #contact select, #contact textarea { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #3a3a3a; background: #101010; color: #fff; font-size: 16px; font-family: inherit; }
+  #contact textarea { min-height: 120px; line-height: 1.6; resize: vertical; }
+  #c-website { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  #c-submit, #c-done-close { width: 100%; margin-top: 22px; background: #f2f2f2; color: #111; border: 0; border-radius: 999px; padding: 13px 16px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  #c-submit:disabled { opacity: .5; }
+  #contact .c-error { color: #ff9d9d; font-size: 13px; margin-top: 14px; line-height: 1.7; }
+  #contact .c-done-title { font-size: 17px; font-weight: 700; margin: 6px 0 10px; }
+  #drawer .d-foot { margin-top: auto; padding-top: 22px; }
+  #drawer .d-foot a { color: #777; font-size: 13px; text-decoration: none; }
+  #drawer .d-foot a:hover { color: #ccc; }
+  nav { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding: 16px; }
+  nav button { background: #1e1e1e; color: #ddd; border: 1px solid #333; border-radius: 999px; padding: 7px 16px; font-size: 14px; cursor: pointer; font-family: inherit; }
+  nav button.active { background: #f2f2f2; color: #111; border-color: #f2f2f2; }
+  @media (max-width: 640px) { nav#filters { display: none; } }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 4px; padding: 4px; max-width: 1200px; margin: 0 auto; }
+  figure { position: relative; overflow: hidden; aspect-ratio: 4/3; background: #1a1a1a; cursor: pointer; }
+  figure img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
+  figure:hover img { transform: scale(1.05); }
+  figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 8px; font-size: 12px; background: linear-gradient(transparent, rgba(0,0,0,.75)); }
+  #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.94); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+  #lightbox.open { display: flex; animation: fadeIn .25s ease; }
+  #lb-frame { background: #fdfdfb; padding: clamp(7px, 1.8vw, 15px); padding-bottom: clamp(9px, 2vw, 16px); box-shadow: 0 24px 70px rgba(0,0,0,.65); max-width: min(94vw, 980px); }
+  #lightbox.open #lb-frame { animation: lbIn .35s ease; }
+  #lb-frame img { display: block; max-width: 100%; max-height: 70vh; object-fit: contain; }
+  #lb-meta { color: #222; margin-top: 12px; text-align: left; }
+  #lb-line { font-size: 10px; color: #666; letter-spacing: .1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  #lb-close { position: absolute; top: 14px; right: 18px; font-size: 30px; color: #fff; background: none; border: none; cursor: pointer; }
+  .empty { grid-column: 1/-1; text-align: center; color: #888; padding: 60px 20px; font-size: 14px; line-height: 1.9; }
+  footer { text-align: center; color: #666; font-size: 12px; padding: 28px 0 36px; }
+  .ig-link { display: inline-flex; align-items: center; gap: 7px; color: #ddd; text-decoration: none; font-size: 13px; letter-spacing: .04em; }
+  .ig-link:hover { color: #fff; }
+  #cat-ig { text-align: center; padding: 0 16px 12px; animation: fadeIn .4s ease; }
+  #ad-slot { max-width: 728px; margin: 28px auto 4px; padding: 0 16px; text-align: center; }
+  #ad-slot .pr { color: #777; font-size: 11px; margin-bottom: 6px; }
+  #ad-slot img { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes lbIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+  @keyframes cIn { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }
+  body.anim figure { opacity: 0; transform: translateY(28px) scale(.98); transition: opacity .7s ease, transform .7s cubic-bezier(.22,.61,.36,1); }
+  body.anim figure.in { opacity: 1; transform: none; }
+  body.settled figure { transition: opacity .5s ease, transform .35s ease, box-shadow .35s ease; }
+  @media (hover: hover) and (pointer: fine) {
+    body.settled figure.in:hover { transform: translateY(-6px); box-shadow: 0 16px 34px rgba(0,0,0,.55); z-index: 1; }
+  }
+  /* ---- opening: camera shutter ---- */
+  #opener { position: fixed; inset: 0; z-index: 50; cursor: pointer; animation: openerKill .4s linear 4s forwards; }
+  #opener .panel { position: absolute; left: 0; right: 0; height: 50.5%; background: #000; }
+  #opener .panel.top { top: 0; animation: openTop .55s cubic-bezier(.76,0,.24,1) 1.08s forwards; }
+  #opener .panel.bottom { bottom: 0; animation: openBottom .55s cubic-bezier(.76,0,.24,1) 1.08s forwards; }
+  @keyframes openTop { to { transform: translateY(-101%); } }
+  @keyframes openBottom { to { transform: translateY(101%); } }
+  @keyframes openerKill { to { opacity: 0; visibility: hidden; } }
+  #opener .flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: flashA .22s ease 1.02s both; }
+  @keyframes flashA { 0% { opacity: 0; } 35% { opacity: .85; } 100% { opacity: 0; } }
+  #opener .vf { position: absolute; inset: 0; animation: vfOut .3s ease 1s forwards; }
+  @keyframes vfOut { to { opacity: 0; } }
+  #opener .corner { position: absolute; width: 34px; height: 34px; border: 2px solid rgba(255,255,255,.55); }
+  #opener .corner.tl { top: 22px; left: 22px; border-right: 0; border-bottom: 0; }
+  #opener .corner.tr { top: 22px; right: 22px; border-left: 0; border-bottom: 0; }
+  #opener .corner.bl { bottom: 22px; left: 22px; border-right: 0; border-top: 0; }
+  #opener .corner.br { bottom: 22px; right: 22px; border-left: 0; border-top: 0; }
+  #opener .af { position: absolute; top: 50%; left: 50%; width: 74px; height: 74px; transform: translate(-50%,-50%); animation: afLock .68s ease both; }
+  #opener .af i { position: absolute; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.75); transition: border-color .12s; }
+  #opener .af i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+  #opener .af i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; }
+  #opener .af i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; }
+  #opener .af i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+  #opener .af.lock i { border-color: #69f0ae; filter: drop-shadow(0 0 7px rgba(105,240,174,.95)); }
+  #opener .af::after { content: ''; position: absolute; top: 50%; left: 50%; width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.75); transform: translate(-50%,-50%); transition: background .12s, box-shadow .12s; }
+  #opener .af.lock::after { background: #69f0ae; box-shadow: 0 0 8px rgba(105,240,174,.95); }
+  @keyframes afLock { 0% { transform: translate(-50%,-50%) scale(1.18); opacity: .5; } 70% { transform: translate(-50%,-50%) scale(1); opacity: 1; } 100% { transform: translate(-50%,-50%) scale(.97); opacity: 1; } }
+  #opener .brand { position: absolute; top: calc(50% + 64px); left: 0; right: 0; text-align: center; font-size: 15px; letter-spacing: .42em; text-indent: .42em; color: rgba(255,255,255,.92); animation: fadeIn .5s ease .1s both; }
+  #opener .hud { position: absolute; bottom: 30px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 34px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; letter-spacing: .14em; color: rgba(255,255,255,.55); animation: fadeIn .5s ease .2s both; }
+  #opener.done .panel.top { animation-duration: .25s; animation-delay: 0s; }
+  #opener.done .panel.bottom { animation-duration: .25s; animation-delay: 0s; }
+  #opener.done .vf, #opener.done .flash { animation: none; opacity: 0; }
+  body.playing main { animation: settle .9s cubic-bezier(.22,.61,.36,1) 1.06s both; }
+  @keyframes settle { from { transform: scale(1.035); filter: brightness(1.45); } to { transform: none; filter: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    header h1, header p, #stats { animation: none; }
+    header h1.typing::after { display: none; }
+    #marquee .track { animation: none; }
+    .magnet { transition: none; }
+    #drawer, #scrim { transition: none; }
+    body.anim figure { opacity: 1; transform: none; transition: none; }
+    body.settled figure.in:hover { transform: none; box-shadow: none; }
+    #lightbox.open, #lightbox.open img { animation: none; }
+    #contact.open { animation: none; }
+    #contact .c-box { animation: none; }
+    #opener { display: none; }
+    body.playing main { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div id="opener" aria-hidden="true">
+  <div class="panel top"></div>
+  <div class="panel bottom"></div>
+  <div class="vf">
+    <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+    <div class="af" id="af-frame"><i></i><i></i><i></i><i></i></div>
+    <div class="brand">KOMONET PHOTO</div>
+    <div class="hud"><span>α7V</span><span>AF &#9654; 1/250&nbsp;&nbsp;F2.8&nbsp;&nbsp;ISO100</span></div>
+  </div>
+  <div class="flash"></div>
+</div>
+<header>
+  <button id="menu-btn" class="magnet" aria-label="メニューを開く" aria-expanded="false" aria-controls="drawer"><span></span><span></span><span></span></button>
+  <h1 id="site-title">KOMONET PHOTO</h1>
+  <p>使用機材 SONY α7V</p>
+  <div id="stats">
+    <div class="stat"><span class="stat-num" id="stat-total">0</span><span class="stat-label">PHOTOS</span></div>
+    <div class="stat"><span class="stat-num" id="stat-cats">0</span><span class="stat-label">CATEGORIES</span></div>
+  </div>
+</header>
+<div id="marquee"><div class="track"><span class="seg" id="marquee-a">KOMONET PHOTO &nbsp;—&nbsp; PHOTOGRAPHY &nbsp;—&nbsp; SONY α7V &nbsp;—&nbsp; </span><span class="seg" id="marquee-b">KOMONET PHOTO &nbsp;—&nbsp; PHOTOGRAPHY &nbsp;—&nbsp; SONY α7V &nbsp;—&nbsp; </span></div></div>
+<div id="scrim"></div>
+<aside id="drawer" aria-hidden="true" aria-label="メニュー">
+  <div class="d-head"><h2>KOMONET PHOTO</h2><button id="drawer-close" aria-label="メニューを閉じる">×</button></div>
+  <div class="d-label">CATEGORY</div>
+  <div id="drawer-cats"></div>
+  <div class="d-label">CONTACT</div>
+  <button id="drawer-contact" type="button">撮影依頼はこちら</button>
+  <div class="d-foot"><a href="/admin">管理</a></div>
+</aside>
+<nav id="filters"></nav>
+<div id="cat-ig" hidden><a class="ig-link" href="https://www.instagram.com/birth_band_official/" target="_blank" rel="noopener" aria-label="撮影アーティストのInstagram"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.15" fill="currentColor" stroke="none"/></svg><span>@birth_band_official</span></a></div>
+<main id="grid"></main>
+<section id="ad-slot" hidden></section>
+<div id="contact" role="dialog" aria-modal="true" aria-label="撮影依頼・お問い合わせ">
+  <div class="c-box">
+    <button id="c-close" aria-label="閉じる">×</button>
+    <h2>撮影依頼・お問い合わせ</h2>
+    <p class="c-lead">撮影のご依頼やご相談は、こちらから送れます。対応エリアは関東圏内です。返信は、入力いただいたメールアドレス宛にお送りします。</p>
+    <form id="c-form" novalidate>
+      <label for="c-name">お名前<span class="req">必須</span></label>
+      <input id="c-name" type="text" maxlength="60" autocomplete="name">
+      <label for="c-email">メールアドレス<span class="req">必須</span></label>
+      <input id="c-email" type="email" maxlength="120" autocomplete="email">
+      <label for="c-genre">撮影ジャンル</label>
+      <select id="c-genre">
+        <option>ライブ</option>
+        <option>車</option>
+        <option>バイク</option>
+        <option>風景</option>
+        <option>ポートレート</option>
+        <option selected>その他</option>
+      </select>
+      <label for="c-area">撮影エリア（関東圏内）</label>
+      <select id="c-area">
+        <option>東京都</option>
+        <option>神奈川県</option>
+        <option>埼玉県</option>
+        <option>千葉県</option>
+        <option>茨城県</option>
+        <option>栃木県</option>
+        <option>群馬県</option>
+        <option selected>未定</option>
+      </select>
+      <label for="c-date">ご希望日時（任意）</label>
+      <input id="c-date" type="text" maxlength="60" placeholder="例：2027年1月25日 夕方">
+      <label for="c-message">お問い合わせ内容<span class="req">必須</span></label>
+      <textarea id="c-message" maxlength="2000"></textarea>
+      <input id="c-website" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p id="c-error" class="c-error" hidden></p>
+      <button id="c-submit" type="submit">送信する</button>
+    </form>
+    <div id="c-done" hidden>
+      <p class="c-done-title">送信しました。</p>
+      <p class="c-lead">お問い合わせありがとうございます。内容を確認して、メールで返信します。</p>
+      <button id="c-done-close" type="button">閉じる</button>
+    </div>
+  </div>
+</div>
+<div id="lightbox">
+  <button id="lb-close" aria-label="閉じる">×</button>
+  <div id="lb-frame">
+    <img id="lb-img" alt="">
+    <div id="lb-meta"><div id="lb-line"></div></div>
+  </div>
+</div>
+<footer>© KOMONET PHOTO<br><a href="/admin" style="color:#555;text-decoration:none">管理</a></footer>
+<script>
+let photos = [], current = 'すべて', favOrder = [];
+const grid = document.getElementById('grid');
+const filters = document.getElementById('filters');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+/* ---- magnet buttons ---- */
+function attachMagnet(el) {
+  if (!finePointer || reducedMotion || !el) return;
+  el.addEventListener('mousemove', e => {
+    const r = el.getBoundingClientRect();
+    const x = Math.max(-6, Math.min(6, (e.clientX - (r.left + r.width / 2)) * 0.3));
+    const y = Math.max(-6, Math.min(6, (e.clientY - (r.top + r.height / 2)) * 0.3));
+    el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+  });
+  el.addEventListener('mouseleave', () => { el.style.transform = ''; });
+}
+attachMagnet(document.getElementById('menu-btn'));
+
+/* ---- typing title ---- */
+const titleEl = document.getElementById('site-title');
+const TITLE_TEXT = 'KOMONET PHOTO';
+let typingStarted = false;
+function startTyping() {
+  if (typingStarted) return;
+  typingStarted = true;
+  if (reducedMotion) return;
+  titleEl.textContent = '';
+  titleEl.classList.add('typing');
+  let i = 0;
+  const iv = setInterval(() => {
+    i++;
+    titleEl.textContent = TITLE_TEXT.slice(0, i);
+    if (i >= TITLE_TEXT.length) {
+      clearInterval(iv);
+      setTimeout(() => titleEl.classList.remove('typing'), 1000);
+    }
+  }, 85);
+}
+
+/* ---- count-up stats ---- */
+let statsReady = false, statsShown = false;
+function countUp(el, target) {
+  if (!el) return;
+  if (reducedMotion || !target) { el.textContent = target; return; }
+  const dur = 1150, t0 = performance.now();
+  function step(now) {
+    const p = Math.min(1, (now - t0) / dur);
+    const e = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(target * e);
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+function maybeCountUp() {
+  if (!statsReady || statsShown) return;
+  statsShown = true;
+  const cats = new Set(photos.map(p => p.category).filter(Boolean));
+  countUp(document.getElementById('stat-total'), photos.length);
+  countUp(document.getElementById('stat-cats'), cats.size);
+}
+
+/* ---- drawer menu ---- */
+const drawer = document.getElementById('drawer');
+const scrim = document.getElementById('scrim');
+const menuBtn = document.getElementById('menu-btn');
+function setDrawer(open) {
+  drawer.classList.toggle('open', open);
+  scrim.classList.toggle('open', open);
+  drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+  menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+menuBtn.addEventListener('click', () => setDrawer(!drawer.classList.contains('open')));
+document.getElementById('drawer-close').addEventListener('click', () => setDrawer(false));
+scrim.addEventListener('click', () => setDrawer(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { setDrawer(false); setContact(false); } });
+function renderDrawerCats(cats) {
+  const box = document.getElementById('drawer-cats');
+  box.innerHTML = '';
+  cats.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'd-cat' + (c === current ? ' active' : '');
+    const name = document.createElement('span'); name.textContent = c;
+    const cnt = document.createElement('span'); cnt.className = 'cnt';
+    cnt.textContent = c === 'すべて' ? photos.length : c === 'お気に入り' ? photos.filter(p => p.favorite).length : photos.filter(p => p.category === c).length;
+    b.append(name, cnt);
+    b.onclick = () => { current = c; trackEvent({ t: 'cat', cat: c }); renderFilters(); renderGrid(); setDrawer(false); };
+    box.appendChild(b);
+  });
+}
+
+/* ---- contact form ---- */
+const contactEl = document.getElementById('contact');
+function setContact(open) {
+  contactEl.classList.toggle('open', open);
+  if (open) {
+    document.getElementById('c-form').hidden = false;
+    document.getElementById('c-done').hidden = true;
+    document.getElementById('c-error').hidden = true;
+  }
+}
+document.getElementById('drawer-contact').addEventListener('click', () => { setDrawer(false); setContact(true); });
+document.getElementById('c-close').addEventListener('click', () => setContact(false));
+document.getElementById('c-done-close').addEventListener('click', () => setContact(false));
+contactEl.addEventListener('click', e => { if (e.target === contactEl) setContact(false); });
+document.getElementById('c-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = document.getElementById('c-error');
+  const btn = document.getElementById('c-submit');
+  const payload = {
+    name: document.getElementById('c-name').value,
+    email: document.getElementById('c-email').value,
+    genre: document.getElementById('c-genre').value,
+    area: document.getElementById('c-area').value,
+    date: document.getElementById('c-date').value,
+    message: document.getElementById('c-message').value,
+    website: document.getElementById('c-website').value,
+  };
+  btn.disabled = true; btn.textContent = '送信中…'; err.hidden = true;
+  try {
+    const r = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || '送信できませんでした。時間をおいて試してください。');
+    document.getElementById('c-form').hidden = true;
+    document.getElementById('c-done').hidden = false;
+    e.target.reset();
+  } catch (ex) {
+    err.textContent = ex.message; err.hidden = false;
+  } finally {
+    btn.disabled = false; btn.textContent = '送信する';
+  }
+});
+
+/* ---- opening ---- */
+const opener = document.getElementById('opener');
+let revealObserver = null;
+function ensureObserver() {
+  if (revealObserver) return revealObserver;
+  revealObserver = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      if (e.isIntersecting) { e.target.classList.add('in'); revealObserver.unobserve(e.target); }
+    }
+  }, { threshold: 0.08, rootMargin: '0px 0px -4% 0px' });
+  return revealObserver;
+}
+function startReveal() {
+  document.body.classList.add('anim');
+  const obs = ensureObserver();
+  grid.querySelectorAll('figure').forEach(f => obs.observe(f));
+  startTyping();
+  maybeCountUp();
+  setTimeout(() => document.body.classList.add('settled'), 1750);
+}
+let openerFinished = false;
+function finishOpener() {
+  if (openerFinished) return;
+  openerFinished = true;
+  if (opener) opener.remove();
+  document.body.classList.remove('playing');
+  startReveal();
+}
+if (opener && !reducedMotion) {
+  document.body.classList.add('playing');
+  setTimeout(() => { const af = document.getElementById('af-frame'); if (af) af.classList.add('lock'); }, 480);
+  setTimeout(finishOpener, 1850);
+  opener.addEventListener('click', () => {
+    opener.classList.add('done');
+    const af = document.getElementById('af-frame'); if (af) af.classList.add('lock');
+    setTimeout(finishOpener, 280);
+  });
+} else {
+  if (opener) opener.remove();
+  startReveal();
+}
+
+function renderMarquee(cats) {
+  const linkCats = cats.filter(c => c !== 'すべて' && c !== 'お気に入り');
+  const parts = ['KOMONET PHOTO', ...linkCats, 'SONY α7V', 'PHOTOGRAPHY'];
+  const html = parts.map(p => linkCats.includes(p)
+    ? '<span class="mq-link" data-cat="' + p.replace(/"/g, '&quot;') + '">' + p + '</span>'
+    : p).join('  —  ') + '  —  ';
+  document.getElementById('marquee-a').innerHTML = html;
+  document.getElementById('marquee-b').innerHTML = html;
+}
+document.getElementById('marquee').addEventListener('click', (e) => {
+  const el = e.target.closest('.mq-link');
+  if (!el) return;
+  current = el.dataset.cat;
+  trackEvent({ t: 'cat', cat: current });
+  renderFilters(); renderGrid();
+  document.getElementById('filters').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+function renderFilters() {
+  const cats = [...(photos.some(p => p.favorite) ? ['お気に入り'] : []), 'すべて', ...new Set(photos.map(p => p.category).filter(Boolean))];
+  filters.innerHTML = '';
+  cats.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'magnet' + (c === current ? ' active' : '');
+    b.textContent = c;
+    b.onclick = () => { current = c; trackEvent({ t: 'cat', cat: c }); renderFilters(); renderGrid(); };
+    filters.appendChild(b);
+    attachMagnet(b);
+  });
+  renderDrawerCats(cats);
+  renderMarquee(cats);
+}
+function renderGrid() {
+  document.getElementById('cat-ig').hidden = current !== 'ライブ';
+  let list;
+  if (current === 'お気に入り') {
+    const order = new Map(favOrder.map((id, i) => [id, i]));
+    list = photos.filter(p => p.favorite).sort((a, b) => (order.get(a.id) ?? 999) - (order.get(b.id) ?? 999));
+  } else {
+    list = photos.filter(p => current === 'すべて' || p.category === current);
+  }
+  grid.innerHTML = '';
+  if (!list.length) {
+    grid.innerHTML = '<div class="empty">写真は準備中です。</div>';
+    return;
+  }
+  list.forEach((p, i) => {
+    const f = document.createElement('figure');
+    const img = document.createElement('img');
+    img.loading = 'lazy'; img.src = p.file; img.alt = p.title || '';
+    f.appendChild(img);
+    if (p.title) {
+      const caption = document.createElement('figcaption');
+      caption.textContent = p.title;
+      f.appendChild(caption);
+    }
+    f.onclick = () => openLb(p);
+    f.style.transitionDelay = (i % 6) * 70 + 'ms';
+    grid.appendChild(f);
+    if (revealObserver) revealObserver.observe(f);
+    setTimeout(() => { f.style.transitionDelay = ''; }, 1600);
+  });
+}
+function trackEvent(payload) {
+  try {
+    const body = JSON.stringify(payload);
+    if (navigator.sendBeacon) navigator.sendBeacon('/api/track', new Blob([body], { type: 'application/json' }));
+    else fetch('/api/track', { method: 'POST', body, headers: { 'Content-Type': 'application/json' }, keepalive: true }).catch(() => {});
+  } catch {}
+}
+const lb = document.getElementById('lightbox');
+function openLb(p) {
+  trackEvent({ t: 'photo', id: p.id });
+  document.getElementById('lb-img').src = p.file;
+  const shot = p.shot || {};
+  const parts = [];
+  if (p.title) parts.push(p.title);
+  parts.push([shot.camera || 'SONY α7V', shot.lens].filter(Boolean).join(' '));
+  const nums = [shot.focal, shot.aperture, shot.shutter, shot.iso].filter(Boolean).join(' ・ ');
+  if (nums) parts.push(nums);
+  document.getElementById('lb-line').textContent = parts.join('　');
+  lb.className = 'open';
+}
+document.getElementById('lb-close').onclick = () => lb.className = '';
+lb.onclick = e => { if (e.target === lb) lb.className = ''; };
+fetch('/api/photos').then(r => r.json()).then(d => { photos = d.photos || []; favOrder = d.favorites || []; if (favOrder.length) current = 'お気に入り'; statsReady = true; renderFilters(); renderGrid(); maybeCountUp(); })
+  .catch(() => { photos = []; statsReady = true; renderFilters(); renderGrid(); maybeCountUp(); });
+fetch('/api/ad').then(r => r.json()).then(d => {
+  if (!d.ad) return;
+  const slot = document.getElementById('ad-slot');
+  const label = document.createElement('div');
+  label.className = 'pr'; label.textContent = 'PR';
+  const link = document.createElement('a');
+  link.href = d.ad.href; link.target = '_blank'; link.rel = 'sponsored noopener';
+  const img = document.createElement('img');
+  img.src = d.ad.image; img.alt = d.ad.alt || ''; img.loading = 'lazy';
+  link.appendChild(img);
+  slot.append(label, link);
+  for (const pixel of d.ad.trackingPixels || []) {
+    const tracking = document.createElement('img');
+    tracking.src = pixel; tracking.alt = ''; tracking.width = 1; tracking.height = 1;
+    tracking.style.display = 'none';
+    slot.appendChild(tracking);
+  }
+  slot.hidden = false;
+}).catch(() => {});
+</script>
+</body>
+</html>
